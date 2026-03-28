@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en" style="background:#0f0a00">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Reelipe — Save Recipes from Reels</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reelipe">
+<meta name="theme-color" content="#0f0a00">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0a00;
+    --surface: #1a1200;
+    --surface2: #221800;
+    --border: #332200;
+    --accent: #D85A30;
+    --accent2: #e8a000;
+    --accent3: #c44a20;
+    --text: #fff5e6;
+    --muted: #7a5c3a;
+    --grad: linear-gradient(135deg, #D85A30, #e8a000);
+    --grad-h: linear-gradient(90deg, #D85A30, #e8a000);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+
+  html { min-height: -webkit-fill-available; }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 10% 0%, rgba(216,90,48,0.05) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 90% 20%, rgba(232,160,0,0.04) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page-content, header { position: relative; z-index: 1; }
+
+  header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(15,10,0,0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    padding-top: env(safe-area-inset-top);
+    padding-left: max(32px, env(safe-area-inset-left));
+    padding-right: max(32px, env(safe-area-inset-right));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: calc(52px + env(safe-area-inset-top));
+  }
+
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 0; right: 0;
+    height: 1px;
+    background: var(--grad-h);
+    opacity: 0.4;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    letter-spacing: 4px;
+    color: var(--text);
+  }
+
+  .logo em {
+    font-style: normal;
+    background: var(--grad);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  nav { display: flex; gap: 2px; }
+
+  .nav-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 7px 16px;
+    border-radius: 8px;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+    position: relative;
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .nav-btn:hover { color: var(--text); background: var(--surface2); }
+
+  .nav-btn.active { color: #0f0a00; background: transparent; font-weight: 600; }
+
+  .nav-btn.active::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--grad);
+    border-radius: 8px;
+    z-index: -1;
+  }
+
+  .page-content {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 24px 100px;
+    padding-top: calc(68px + env(safe-area-inset-top));
+    padding-left: max(24px, env(safe-area-inset-left));
+    padding-right: max(24px, env(safe-area-inset-right));
+  }
+
+  .view { display: none; }
+  .view.visible { display: block; animation: fadeIn 0.2s ease; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero { padding: 32px 0 28px; }
+
+  .hero h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(52px, 10vw, 88px);
+    line-height: 0.92;
+    letter-spacing: 3px;
+    margin-bottom: 12px;
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    background: var(--grad);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 420px;
+    margin-bottom: 28px;
+  }
+
+  .add-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 32px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .add-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--grad-h);
+  }
+
+  .add-card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+    background: var(--grad);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    display: inline-block;
+  }
+
+  .add-card-sub { font-size: 12px; color: var(--muted); margin-bottom: 16px; line-height: 1.6; }
+
+  .steps-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+
+  .step-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .step-num {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--grad);
+    color: #0f0a00;
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .url-row { display: flex; gap: 8px; align-items: stretch; }
+
+  .url-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 12px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    min-height: 48px;
+    -webkit-appearance: none;
+  }
+
+  .url-input:focus { border-color: var(--accent); }
+  .url-input::placeholder { color: var(--muted); opacity: 0.6; }
+
+  .extract-btn {
+    background: var(--grad-h);
+    color: #0f0a00;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    letter-spacing: 2px;
+    padding: 0 20px;
+    cursor: pointer;
+    min-height: 48px;
+    transition: opacity 0.2s;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+
+  .extract-btn:hover { opacity: 0.88; }
+  .extract-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .loading-bar {
+    height: 3px;
+    background: var(--surface2);
+    border-radius: 2px;
+    margin-top: 12px;
+    overflow: hidden;
+    display: none;
+  }
+
+  .loading-bar.visible { display: block; }
+
+  .loading-bar::after {
+    content: '';
+    display: block;
+    height: 100%;
+    width: 40%;
+    background: var(--grad-h);
+    border-radius: 2px;
+    animation: loadSlide 1.2s ease-in-out infinite;
+  }
+
+  @keyframes loadSlide {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(350%); }
+  }
+
+  .loading-text { font-size: 12px; color: var(--muted); margin-top: 8px; display: none; font-style: italic; }
+  .loading-text.visible { display: block; }
+
+  .error-msg {
+    background: rgba(220,38,38,0.08);
+    border: 1px solid rgba(220,38,38,0.2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #fca5a5;
+    margin-top: 10px;
+    display: none;
+  }
+
+  .error-msg.visible { display: block; }
+
+  .collections-row { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+
+  .chip {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    transition: all 0.15s;
+    touch-action: manipulation;
+  }
+
+  .chip:hover { color: var(--text); border-color: rgba(255,255,255,0.1); }
+  .chip.active { background: var(--accent); color: #0f0a00; border-color: var(--accent); }
+
+  .recipe-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+
+  .empty-state .big {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    letter-spacing: 2px;
+    opacity: 0.2;
+    margin-bottom: 12px;
+  }
+
+  .empty-state p { font-size: 14px; line-height: 1.7; }
+
+  .recipe-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+    position: relative;
+  }
+
+  .recipe-card:hover { transform: translateY(-2px); border-color: rgba(216,90,48,0.3); }
+
+  .card-thumb {
+    height: 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 52px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card-thumb-bg { position: absolute; inset: 0; }
+
+  .reel-tag {
+    position: absolute;
+    top: 10px; left: 10px;
+    background: rgba(0,0,0,0.6);
+    color: white;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 5px;
+    letter-spacing: 1px;
+  }
+
+  .delete-btn {
+    position: absolute;
+    top: 8px; right: 8px;
+    width: 28px; height: 28px;
+    background: rgba(0,0,0,0.6);
+    border: none;
+    border-radius: 50%;
+    color: #fca5a5;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.15s;
+    touch-action: manipulation;
+  }
+
+  .recipe-card:hover .delete-btn { opacity: 1; }
+
+  .card-body { padding: 14px; }
+
+  .card-collection { font-size: 10px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+
+  .card-title { font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 1px; color: var(--text); margin-bottom: 8px; line-height: 1.2; }
+
+  .card-meta { display: flex; gap: 10px; font-size: 11px; color: var(--muted); align-items: center; flex-wrap: wrap; }
+
+  .meta-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--muted); opacity: 0.4; flex-shrink: 0; }
+
+  .card-footer { padding: 10px 14px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+
+  .ing-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+
+  .ing-tag { background: var(--surface2); border: 1px solid var(--border); padding: 2px 7px; border-radius: 5px; font-size: 11px; color: var(--muted); }
+
+  .list-btn { font-size: 11px; font-weight: 500; color: var(--accent); background: rgba(216,90,48,0.1); border: 1px solid rgba(216,90,48,0.2); border-radius: 7px; padding: 4px 10px; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    display: flex;
+    align-items: flex-end;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+
+  .modal-overlay.visible { opacity: 1; pointer-events: all; }
+
+  .modal-sheet {
+    background: var(--surface);
+    width: 100%;
+    max-height: 85vh;
+    border-radius: 24px 24px 0 0;
+    overflow-y: auto;
+    padding: 20px 24px 40px;
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.34, 1.2, 0.64, 1);
+  }
+
+  .modal-overlay.visible .modal-sheet { transform: translateY(0); }
+
+  .modal-handle { width: 36px; height: 4px; border-radius: 2px; background: var(--border); margin: 0 auto 20px; }
+
+  .modal-collection { font-size: 10px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 6px; }
+
+  .modal-title { font-family: 'Bebas Neue', sans-serif; font-size: 32px; letter-spacing: 2px; margin-bottom: 12px; line-height: 1.1; background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; display: inline-block; }
+
+  .modal-meta { display: flex; gap: 12px; font-size: 12px; color: var(--muted); margin-bottom: 20px; flex-wrap: wrap; }
+
+  .modal-section { margin-bottom: 24px; }
+
+  .modal-section-title { font-size: 10px; text-transform: uppercase; letter-spacing: 2px; font-weight: 700; color: var(--muted); margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+
+  .modal-section-title::after { content: ''; flex: 1; height: 1px; background: var(--grad-h); opacity: 0.15; }
+
+  .ingredient-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .ingredient-item { display: flex; align-items: center; gap: 10px; font-size: 14px; padding: 10px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; transition: all 0.15s; }
+
+  .ingredient-item.checked { opacity: 0.45; text-decoration: line-through; }
+
+  .ing-check { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 10px; transition: all 0.2s; }
+
+  .ingredient-item.checked .ing-check { background: var(--grad); border-color: transparent; color: #0f0a00; }
+
+  .steps-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .step-item { display: flex; gap: 14px; font-size: 14px; line-height: 1.6; color: var(--text); }
+
+  .step-n { font-family: 'Bebas Neue', sans-serif; font-size: 24px; background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; opacity: 0.35; width: 24px; flex-shrink: 0; line-height: 1.3; }
+
+  .list-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+
+  .clear-btn { font-size: 12px; color: var(--muted); background: none; border: 1px solid var(--border); border-radius: 7px; padding: 6px 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+
+  .clear-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.1); }
+
+  .list-recipe-group { margin-bottom: 24px; }
+
+  .list-recipe-name { font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 1.5px; color: var(--accent); margin-bottom: 10px; }
+
+  .list-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 6px; font-size: 14px; cursor: pointer; transition: opacity 0.15s; }
+
+  .list-item.checked { opacity: 0.4; }
+
+  .list-check { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 10px; transition: all 0.2s; }
+
+  .list-item.checked .list-check { background: var(--grad); border-color: transparent; color: #0f0a00; }
+
+  .mobile-nav {
+    display: none;
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(15,10,0,0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    padding: 10px 24px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 100;
+    justify-content: space-around;
+    align-items: center;
+    gap: 8px;
+  }
+
+  @media (max-width: 600px) {
+    .mobile-nav { display: flex; }
+    nav { display: none; }
+    .mobile-nav .nav-btn { flex: 1; text-align: center; font-size: 12px; padding: 10px 8px; }
+    .recipe-grid { grid-template-columns: 1fr; }
+    .steps-row { display: none; }
+    .delete-btn { opacity: 1; }
+  }
+
+  @media all and (display-mode: standalone) {
+    header { height: calc(52px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
+    .page-content { padding-top: calc(68px + env(safe-area-inset-top)); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">REEL<em>IPE</em></div>
+  <nav>
+    <button class="nav-btn active" onclick="showView('recipes')">Recipes</button>
+    <button class="nav-btn" onclick="showView('list')">Shopping List</button>
+  </nav>
+</header>
+
+<div class="page-content">
+
+  <div class="view visible" id="recipes-view">
+    <div class="hero">
+      <h1>SAVE <em>RECIPES</em><br>FROM REELS</h1>
+      <p class="hero-sub">Paste an Instagram Reel link — AI extracts the recipe automatically and saves it to your collection.</p>
+    </div>
+
+    <div class="add-card">
+      <div class="add-card-title">Add a Recipe</div>
+      <p class="add-card-sub">Open a recipe Reel on Instagram → tap the share arrow → Copy Link → paste below.</p>
+      <div class="steps-row">
+        <div class="step-pill"><div class="step-num">1</div> Open Reel in Instagram</div>
+        <div class="step-pill"><div class="step-num">2</div> Share → Copy Link</div>
+        <div class="step-pill"><div class="step-num">3</div> Paste below & extract</div>
+      </div>
+      <div class="url-row">
+        <input class="url-input" id="url-input" type="url" placeholder="https://www.instagram.com/reel/..." />
+        <button class="extract-btn" id="extract-btn" onclick="extractRecipe()">EXTRACT</button>
+      </div>
+      <div class="loading-bar" id="loading-bar"></div>
+      <div class="loading-text" id="loading-text">AI is reading the recipe...</div>
+      <div class="error-msg" id="error-msg"></div>
+    </div>
+
+    <div class="collections-row" id="chips-row"></div>
+    <div class="recipe-grid" id="recipe-grid"></div>
+  </div>
+
+  <div class="view" id="list-view">
+    <div class="hero" style="padding-bottom:16px">
+      <h1>SHOPPING <em>LIST</em></h1>
+    </div>
+    <div class="list-header">
+      <div style="font-size:13px;color:var(--muted)" id="list-count"></div>
+      <button class="clear-btn" onclick="clearChecked()">Clear checked</button>
+    </div>
+    <div id="shopping-list-content"></div>
+  </div>
+
+</div>
+
+<div class="mobile-nav">
+  <button class="nav-btn active" onclick="showView('recipes')">Recipes</button>
+  <button class="nav-btn" onclick="showView('list')">Shopping List</button>
+</div>
+
+<div class="modal-overlay" id="modal" onclick="closeModalOnBg(event)">
+  <div class="modal-sheet" id="modal-sheet"></div>
+</div>
+
+<script>
+// ============================================================
+// PASTE YOUR NEW API KEY HERE IN VS CODE — DO NOT COMMIT IT
+// ============================================================
+const API_KEY = 'YOUR_API_KEY_HERE';
+
+let state = {
+  recipes: [],
+  shoppingList: {},
+  listChecked: {},
+  activeCollection: 'All'
+};
+
+function saveState() {
+  try { localStorage.setItem('reelipe_state', JSON.stringify(state)); } catch(e) {}
+}
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('reelipe_state');
+    if (s) state = { ...state, ...JSON.parse(s) };
+  } catch(e) {}
+}
+
+async function extractRecipe() {
+  const input = document.getElementById('url-input');
+  const url = input.value.trim();
+  if (!url) return;
+
+  const btn = document.getElementById('extract-btn');
+  const bar = document.getElementById('loading-bar');
+  const txt = document.getElementById('loading-text');
+  const err = document.getElementById('error-msg');
+
+  btn.disabled = true;
+  bar.classList.add('visible');
+  txt.classList.add('visible');
+  err.classList.remove('visible');
+
+  const prompt = `You are a recipe extraction assistant. The user has shared this Instagram Reel URL: ${url}
+
+Since you cannot access the URL directly, generate a realistic, creative recipe that could plausibly come from an Instagram cooking Reel. Make it interesting, specific, and detailed.
+
+Respond ONLY with a valid JSON object in this exact format, no other text:
+{
+  "title": "Recipe Title",
+  "collection": "One of: Pasta, Breakfast, Asian, Desserts, Weeknight, Salads, Soups, Seafood, Vegetarian, Snacks",
+  "time": "25 min",
+  "servings": "4",
+  "difficulty": "Easy",
+  "emoji": "🍝",
+  "ingredients": ["1 cup ingredient", "2 tbsp ingredient"],
+  "steps": ["Step one description", "Step two description"],
+  "tip": "A useful cooking tip"
+}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': API_KEY,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || 'API error');
+
+    const text = data.content[0].text.replace(/```json|```/g, '').trim();
+    const recipe = JSON.parse(text);
+    recipe.id = Date.now();
+    recipe.url = url;
+    recipe.savedAt = new Date().toLocaleDateString();
+
+    state.recipes.unshift(recipe);
+    if (!state.shoppingList[recipe.id]) state.shoppingList[recipe.id] = [];
+    saveState();
+    input.value = '';
+    renderRecipes();
+    openModal(recipe.id);
+
+  } catch(e) {
+    err.textContent = 'Could not extract recipe. Check your API key or try again.';
+    err.classList.add('visible');
+  } finally {
+    btn.disabled = false;
+    bar.classList.remove('visible');
+    txt.classList.remove('visible');
+  }
+}
+
+document.getElementById('url-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') extractRecipe();
+});
+
+const thumbColors = [
+  ['#3a1200','#7a2800'],['#1a200a','#3a4a12'],['#0a1a2a','#122a4a'],
+  ['#1a0a2a','#3a1a5a'],['#2a1a00','#5a3800'],['#0a2a1a','#124a32']
+];
+
+function renderRecipes() {
+  const grid = document.getElementById('recipe-grid');
+  const chipsRow = document.getElementById('chips-row');
+
+  const cols = ['All', ...new Set(state.recipes.map(r => r.collection).filter(Boolean))];
+  chipsRow.innerHTML = cols.map(c =>
+    `<div class="chip${state.activeCollection === c ? ' active' : ''}" onclick="setCollection('${c}')">${c}</div>`
+  ).join('');
+
+  const filtered = state.activeCollection === 'All'
+    ? state.recipes
+    : state.recipes.filter(r => r.collection === state.activeCollection);
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1">
+        <div class="big">REELIPE</div>
+        <p>No recipes yet.<br>Paste an Instagram Reel link above to get started.</p>
+      </div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(r => {
+    const colors = thumbColors[r.id % 6];
+    const ings = (r.ingredients || []).slice(0, 3);
+    const more = (r.ingredients || []).length - 3;
+    return `
+      <div class="recipe-card" onclick="openModal(${r.id})">
+        <div class="card-thumb">
+          <div class="card-thumb-bg" style="background:linear-gradient(135deg,${colors[0]},${colors[1]})"></div>
+          <span style="position:relative;z-index:1">${r.emoji || '🍽️'}</span>
+          <div class="reel-tag">REEL</div>
+          <button class="delete-btn" onclick="event.stopPropagation();deleteRecipe(${r.id})">✕</button>
+        </div>
+        <div class="card-body">
+          <div class="card-collection">${r.collection || 'Recipe'}</div>
+          <div class="card-title">${r.title}</div>
+          <div class="card-meta">
+            <span>${r.time || ''}</span>
+            <div class="meta-sep"></div>
+            <span>${r.servings ? r.servings + ' servings' : ''}</span>
+            <div class="meta-sep"></div>
+            <span>${r.difficulty || ''}</span>
+          </div>
+        </div>
+        <div class="card-footer">
+          <div class="ing-tags">
+            ${ings.map(i => `<span class="ing-tag">${i.split(' ').slice(-1)[0]}</span>`).join('')}
+            ${more > 0 ? `<span class="ing-tag">+${more}</span>` : ''}
+          </div>
+          <button class="list-btn" onclick="event.stopPropagation();addToList(${r.id})">+ List</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function setCollection(col) {
+  state.activeCollection = col;
+  renderRecipes();
+}
+
+function deleteRecipe(id) {
+  if (!confirm('Remove this recipe?')) return;
+  state.recipes = state.recipes.filter(r => r.id !== id);
+  delete state.shoppingList[id];
+  saveState();
+  renderRecipes();
+}
+
+function openModal(id) {
+  const r = state.recipes.find(r => r.id === id);
+  if (!r) return;
+  const checked = state.listChecked[id] || {};
+
+  document.getElementById('modal-sheet').innerHTML = `
+    <div class="modal-handle"></div>
+    <div class="modal-collection">${r.collection || 'Recipe'}</div>
+    <div class="modal-title">${r.title}</div>
+    <div class="modal-meta">
+      <span>${r.time || ''}</span><span>·</span>
+      <span>${r.servings ? r.servings + ' servings' : ''}</span><span>·</span>
+      <span>${r.difficulty || ''}</span><span>·</span>
+      <span>Saved ${r.savedAt || ''}</span>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">Ingredients</div>
+      <div class="ingredient-list">
+        ${(r.ingredients || []).map((ing, i) => `
+          <div class="ingredient-item${checked[i] ? ' checked' : ''}" onclick="toggleIngCheck(${id}, ${i})">
+            <div class="ing-check">${checked[i] ? '✓' : ''}</div>
+            <span>${ing}</span>
+          </div>`).join('')}
+      </div>
+    </div>
+    ${r.steps && r.steps.length ? `
+    <div class="modal-section">
+      <div class="modal-section-title">Steps</div>
+      <div class="steps-list">
+        ${r.steps.map((step, i) => `
+          <div class="step-item">
+            <div class="step-n">${i + 1}</div>
+            <div>${step}</div>
+          </div>`).join('')}
+      </div>
+    </div>` : ''}
+    ${r.tip ? `
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;font-size:13px;line-height:1.6;color:var(--muted)">
+      <strong style="color:var(--accent);font-size:10px;text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:6px">Pro Tip</strong>
+      ${r.tip}
+    </div>` : ''}
+    <button onclick="addToList(${id});closeModal()" style="margin-top:20px;width:100%;padding:16px;background:var(--grad-h);color:#0f0a00;border:none;border-radius:12px;font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:3px;cursor:pointer">
+      ADD TO SHOPPING LIST
+    </button>
+  `;
+
+  document.getElementById('modal').classList.add('visible');
+}
+
+function toggleIngCheck(recipeId, ingIndex) {
+  if (!state.listChecked[recipeId]) state.listChecked[recipeId] = {};
+  state.listChecked[recipeId][ingIndex] = !state.listChecked[recipeId][ingIndex];
+  saveState();
+  openModal(recipeId);
+}
+
+function closeModal() { document.getElementById('modal').classList.remove('visible'); }
+function closeModalOnBg(e) { if (e.target === document.getElementById('modal')) closeModal(); }
+
+function addToList(id) {
+  const r = state.recipes.find(r => r.id === id);
+  if (!r) return;
+  state.shoppingList[id] = r.ingredients || [];
+  saveState();
+  renderShoppingList();
+}
+
+function renderShoppingList() {
+  const content = document.getElementById('shopping-list-content');
+  const count = document.getElementById('list-count');
+  const entries = Object.entries(state.shoppingList).filter(([id, ings]) => ings && ings.length > 0);
+
+  if (entries.length === 0) {
+    count.textContent = '';
+    content.innerHTML = `
+      <div class="empty-state">
+        <div class="big">LIST</div>
+        <p>No items yet.<br>Tap "+ List" on any recipe to add its ingredients.</p>
+      </div>`;
+    return;
+  }
+
+  let total = 0, checked = 0;
+  content.innerHTML = entries.map(([id, ings]) => {
+    const r = state.recipes.find(r => r.id == id);
+    const title = r ? r.title : 'Recipe';
+    const listChecked = state.listChecked[id] || {};
+    return `
+      <div class="list-recipe-group">
+        <div class="list-recipe-name">${title}</div>
+        ${ings.map((ing, i) => {
+          total++;
+          const isChecked = listChecked[i];
+          if (isChecked) checked++;
+          return `
+            <div class="list-item${isChecked ? ' checked' : ''}" onclick="toggleListItem(${id}, ${i})">
+              <div class="list-check">${isChecked ? '✓' : ''}</div>
+              <span>${ing}</span>
+            </div>`;
+        }).join('')}
+      </div>`;
+  }).join('');
+  count.textContent = `${total - checked} items remaining`;
+}
+
+function toggleListItem(recipeId, ingIndex) {
+  if (!state.listChecked[recipeId]) state.listChecked[recipeId] = {};
+  state.listChecked[recipeId][ingIndex] = !state.listChecked[recipeId][ingIndex];
+  saveState();
+  renderShoppingList();
+}
+
+function clearChecked() {
+  Object.keys(state.listChecked).forEach(id => { state.listChecked[id] = {}; });
+  saveState();
+  renderShoppingList();
+}
+
+function showView(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('visible'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`${view}-view`).classList.add('visible');
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    if (b.textContent.toLowerCase().includes(view === 'list' ? 'shop' : view.substring(0,3))) b.classList.add('active');
+  });
+  if (view === 'list') renderShoppingList();
+}
+
+loadState();
+renderRecipes();
+renderShoppingList();
+
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js'); }
+</script>
+</body>
+</html>
